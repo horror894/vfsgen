@@ -356,11 +356,12 @@ func (f *vfsgen۰CompressedFile) Read(p []byte) (n int, err error) {
 	}
 	if f.grPos < f.seekPos {
 		// Fast-forward.
-		_, err = io.CopyN(io.Discard, f.gr, f.seekPos-f.grPos)
+		skipped, err := io.CopyN(io.Discard, f.gr, f.seekPos-f.grPos)
+		// CopyN may consume data before returning EOF.
+		f.grPos += skipped
 		if err != nil {
 			return 0, err
 		}
-		f.grPos = f.seekPos
 	}
 	n, err = f.gr.Read(p)
 	f.grPos += int64(n)

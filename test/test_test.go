@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"testing"
 
 	"github.com/shurcooL/httpfs/vfsutil"
 	"github.com/shurcooL/httpgzip"
@@ -337,4 +338,29 @@ func Example_pathCleaned() {
 	// Output:
 	// file1.txt
 	// "Stuff in /folderA/file1.txt." <nil>
+}
+
+func TestCompressedSeekAfterEOF(t *testing.T) {
+	f, err := assets.Open("/sample-file.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	if _, err := f.Seek(1, io.SeekEnd); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 4)
+	if n, err := f.Read(buf); n != 0 || err != io.EOF {
+		t.Fatalf("read past end = %d, %v, want 0, EOF", n, err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(f, buf); err != nil {
+		t.Fatal(err)
+	}
+	if string(buf) != "This" {
+		t.Errorf("read after rewind = %q, want This", buf)
+	}
 }
